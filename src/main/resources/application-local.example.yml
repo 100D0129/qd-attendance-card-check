@@ -1,0 +1,5 @@
+# 复制本文件为 application-local.yml 后填写实际地址
+# application-local.yml 已被 .gitignore 忽略，不会提交到 Git
+flow-api:
+  base-url: https://your-flow-api-host/context-path
+  corpid: your-corpid

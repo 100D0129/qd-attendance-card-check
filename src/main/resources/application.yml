@@ -1,0 +1,44 @@
+server:
+  # 端口可通过 application-local.yml 的 server.port、环境变量 SERVER_PORT 或启动参数 --server.port 覆盖
+  port: "${SERVER_PORT:8081}"
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  profiles:
+    # 默认加载 application-local.yml（本地私有配置，不入 Git）；打包时该文件会被打进程序
+    default: local
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # 升级后避免浏览器继续使用旧页面
+          no-store: true
+
+flow-api:
+  # 实际地址与 corpid 请配置在 application-local.yml，或用环境变量 FLOW_API_BASE_URL / FLOW_API_CORPID 覆盖
+  base-url: "${FLOW_API_BASE_URL:}"
+  corpid: "${FLOW_API_CORPID:}"
+  page-size: 20
+  page-index: 1
+  connect-timeout-millis: 5000
+  read-timeout-millis: 15000
+  # 单次上传最多自动审批的条数（可按需调整）
+  max-audit-count: 100000
+
+app:
+  # 启动后自动打开浏览器（打包成 exe 后双击即用）
+  open-browser: true
+
+logging:
+  level:
+    com.qidian.attendance: info
+  charset:
+    # Windows 控制台默认 GBK，日志按 GBK 输出避免中文乱码
+    console: GBK

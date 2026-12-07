@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>补卡 / 请假流程审批</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; background: #f5f6f8; color: #1f2329; }
+        .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+        h1 { font-size: 22px; margin: 0 0 6px; }
+        .ver { font-size: 12px; font-weight: 400; color: #98a2b3; margin-left: 6px; }
+        .sub { color: #646a73; font-size: 13px; margin-bottom: 24px; }
+        .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 20px; }
+        .upload { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .flow-label { font-size: 13px; font-weight: 600; }
+        .auth { margin-bottom: 18px; }
+        .auth label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .auth-row { display: flex; gap: 10px; }
+        .auth-row input { flex: 1; border: 1px solid #c4c9d0; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-family: ui-monospace, Consolas, monospace; background: #fafbfc; }
+        .auth-row input:focus { outline: none; border-color: #1f6feb; background: #fff; }
+        button.ghost { background: #f0f1f3; color: #1f2329; padding: 10px 16px; }
+        input[type=file] { border: 1px dashed #c4c9d0; border-radius: 8px; padding: 10px 14px; background: #fafbfc; font-size: 13px; }
+        select { border: 1px solid #c4c9d0; border-radius: 8px; padding: 10px 14px; background: #fafbfc; font-size: 13px; }
+        button { background: #1f6feb; color: #fff; border: 0; border-radius: 8px; padding: 10px 22px; font-size: 14px; cursor: pointer; }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+        .stats { display: flex; gap: 14px; flex-wrap: wrap; }
+        .stat { flex: 1 1 130px; background: #f7f8fa; border: 1px solid transparent; border-radius: 8px; padding: 14px 16px; cursor: pointer; text-align: left; font: inherit; color: inherit; transition: background .15s, border-color .15s; }
+        .stat:hover { background: #eef0f3; }
+        .stat.active { background: #eef4ff; border-color: #1f6feb; }
+        .stat b { display: block; font-size: 22px; margin-top: 4px; }
+        .stat span { color: #646a73; font-size: 12px; }
+        .filter-tip { margin-top: 14px; font-size: 13px; color: #646a73; }
+        .filter-tip a { color: #1f6feb; cursor: pointer; margin-left: 8px; }
+        .empty { text-align: center; color: #8f959e; padding: 28px 0; }
+        .ok { color: #0a7f3f; }
+        .bad { color: #d93026; }
+        .warn { color: #b25e00; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #eef0f3; text-align: left; vertical-align: top; }
+        th { background: #f7f8fa; font-weight: 600; white-space: nowrap; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+        .tag-pass { background: #e6f6ec; color: #0a7f3f; }
+        .tag-warn { background: #fff1e0; color: #b25e00; }
+        .tag-fail { background: #fdeceb; color: #d93026; }
+        .tag-none { background: #f0f1f3; color: #646a73; }
+        .muted { color: #8f959e; }
+        .flows { margin: 6px 0 0; padding-left: 16px; color: #646a73; line-height: 1.7; }
+        .flows b { color: #1f2329; }
+        .msg { margin-top: 10px; font-size: 13px; color: #d93026; }
+        .hint { color: #8f959e; font-size: 12px; margin-top: 8px; }
+        .progress { margin-top: 14px; }
+        .bar { height: 8px; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+        .bar > div { height: 100%; width: 0; background: #1f6feb; border-radius: 4px; transition: width .4s ease; }
+        .bar.indeterminate > div { width: 30%; animation: slide 1.2s linear infinite; }
+        @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+        .progress-text { margin-top: 8px; font-size: 13px; color: #646a73; line-height: 1.7; }
+        .progress-text b { color: #1f2329; }
+        .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>补卡 / 请假流程审批 <span class="ver">v1.0.5</span></h1>
+    <div class="sub" id="subtitle">上传 Excel，选择流程类型，按“身份号码”查询待审批流程，核对通过后按“本次审核”结果自动审批</div>
+
+    <div class="card">
+        <div class="auth">
+            <label for="auth">Authorization</label>
+            <div class="auth-row">
+                <input type="password" id="auth" autocomplete="off" spellcheck="false"
+                       placeholder="粘贴 Bearer token（浏览器开发者工具 → Network → 请求头 Authorization）">
+                <button type="button" class="ghost" id="toggleAuth">显示</button>
+            </div>
+            <div class="hint">Token 仅保存在本机浏览器，不会写入配置文件。</div>
+        </div>
+        <div class="upload">
+            <label class="flow-label" for="flowType">流程类型</label>
+            <select id="flowType">
+                <option value="work_attendance_card">补卡</option>
+                <option value="ask_for_leave">请假</option>
+            </select>
+            <input type="file" id="file" accept=".xlsx,.xls">
+            <button type="button" class="ghost" id="clearFile">清空文件</button>
+            <button id="btn">校验并审批</button>
+            <span class="hint" id="fileHint">Excel 需包含：身份号码、补卡日期、补卡时间，以及“本次审核”（同意/拒绝）和“意见”两列（缺一不可）</span>
+        </div>
+        <div class="msg" id="error"></div>
+        <div class="progress" id="progress" style="display:none">
+            <div class="bar" id="bar"><div id="barFill"></div></div>
+            <div class="progress-text" id="progressText"></div>
+        </div>
+    </div>
+
+    <div class="card" id="summaryCard" style="display:none">
+        <div class="stats" id="stats"></div>
+        <div class="filter-tip" id="filterTip" style="display:none"></div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+        <div class="toolbar">
+            <strong>校验与审批结果</strong>
+            <button id="exportBtn">导出 Excel</button>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>行号</th><th>身份号码</th><th id="colField1">补卡日期</th><th id="colField2">补卡时间</th>
+                <th>审核</th><th>状态</th><th>本次审批</th><th>说明 / 流程明细</th>
+            </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const statusMeta = {
+        PASS: ['通过', 'tag-pass'],
+        MISMATCH: ['验证不一致', 'tag-fail'],
+        NOT_FOUND: ['未查询到', 'tag-none']
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+    const AUTH_KEY = 'qd-flow-authorization';
+    const authInput = $('auth');
+    authInput.value = localStorage.getItem(AUTH_KEY) || '';
+    authInput.addEventListener('input', () => localStorage.setItem(AUTH_KEY, authInput.value));
+    $('toggleAuth').addEventListener('click', () => {
+        const show = authInput.type === 'password';
+        authInput.type = show ? 'text' : 'password';
+        $('toggleAuth').textContent = show ? '隐藏' : '显示';
+    });
+
+    const flowTypes = {
+        work_attendance_card: {name: '补卡', field1: '补卡日期', field2: '补卡时间'},
+        ask_for_leave: {name: '请假', field1: '请假开始时间', field2: '请假结束时间'}
+    };
+    const flowTypeSelect = $('flowType');
+    const FLOW_TYPE_KEY = 'qd-flow-type';
+    flowTypeSelect.value = flowTypes[localStorage.getItem(FLOW_TYPE_KEY)] ? localStorage.getItem(FLOW_TYPE_KEY) : 'work_attendance_card';
+    flowTypeSelect.addEventListener('change', () => {
+        localStorage.setItem(FLOW_TYPE_KEY, flowTypeSelect.value);
+        applyFlowType(flowTypeSelect.value);
+    });
+
+    function applyFlowType(code) {
+        const t = flowTypes[code] || flowTypes.work_attendance_card;
+        $('fileHint').textContent = `Excel 需包含：身份证号、${t.field1}、${t.field2}，以及“本次审核”（同意/拒绝）和“意见”两列（缺一不可）`;
+        $('colField1').textContent = t.field1;
+        $('colField2').textContent = t.field2;
+        $('subtitle').textContent = `上传 Excel，按“身份号码”查询待审批${t.name}流程，与“${t.field1}”“${t.field2}”核对，通过后按“本次审核”结果自动审批`;
+    }
+    applyFlowType(flowTypeSelect.value);
+
+    $('clearFile').addEventListener('click', () => {
+        $('file').value = '';
+        $('error').textContent = '';
+    });
+
+    $('btn').addEventListener('click', async () => {
+        const file = $('file').files[0];
+        const authorization = authInput.value.trim();
+        $('error').textContent = '';
+        if (!authorization) {
+            $('error').textContent = '请先填写 Authorization';
+            authInput.focus();
+            return;
+        }
+        if (!file) {
+            $('error').textContent = '请先选择 Excel 文件';
+            return;
+        }
+        const form = new FormData();
+        form.append('file', file);
+        form.append('formType', flowTypeSelect.value);
+        startRun();
+        try {
+            const resp = await fetch('/api/attendance/check', {
+                method: 'POST',
+                headers: {'X-Flow-Authorization': authorization},
+                body: form
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                throw new Error(data.message || ('请求失败: ' + resp.status));
+            }
+            listenProgress(data.taskId);
+        } catch (e) {
+            failRun(e.message);
+        }
+    });
+
+    let eventSource = null;
+    let sseErrors = 0;
+
+    function startRun() {
+        $('error').textContent = '';
+        setRunning(true);
+        lastData = null;
+        activeFilter = 'all';
+        $('summaryCard').style.display = 'none';
+        $('resultCard').style.display = 'none';
+        showProgress('正在上传并解析 Excel…');
+    }
+
+    function setRunning(running) {
+        $('btn').disabled = running;
+        $('btn').textContent = running ? '处理中…' : '校验并审批';
+        $('clearFile').disabled = running;
+    }
+
+    function showProgress(text) {
+        $('progress').style.display = '';
+        $('bar').classList.add('indeterminate');
+        $('barFill').style.width = '0';
+        $('progressText').textContent = text;
+    }
+
+    function hideProgress() {
+        $('progress').style.display = 'none';
+    }
+
+    function listenProgress(taskId) {
+        closeEvents();
+        sseErrors = 0;
+        eventSource = new EventSource('/api/attendance/check/' + encodeURIComponent(taskId) + '/events');
+        eventSource.addEventListener('progress', e => updateProgress(JSON.parse(e.data)));
+        eventSource.addEventListener('done', e => {
+            const progress = JSON.parse(e.data);
+            closeEvents();
+            hideProgress();
+            setRunning(false);
+            if (progress.result) {
+                render(progress.result);
+            }
+        });
+        eventSource.addEventListener('failed', e => {
+            const progress = JSON.parse(e.data);
+            closeEvents();
+            failRun(progress.message || '处理失败');
+        });
+        eventSource.onerror = () => {
+            if (!eventSource) {
+                return;
+            }
+            sseErrors++;
+            if (sseErrors >= 3) {
+                closeEvents();
+                failRun('进度连接中断，请重新上传');
+            }
+        };
+    }
+
+    function closeEvents() {
+        if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+        }
+    }
+
+    function failRun(message) {
+        setRunning(false);
+        hideProgress();
+        $('error').textContent = message;
+    }
+
+    function updateProgress(p) {
+        if (!p.total) {
+            showProgress(p.status === 'QUEUED' ? '任务排队中，等待执行…' : '正在解析 Excel…');
+            return;
+        }
+        const pct = Math.min(100, p.processed / p.total * 100);
+        $('bar').classList.remove('indeterminate');
+        $('barFill').style.width = pct.toFixed(1) + '%';
+        const parts = [`已处理 <b>${p.processed}</b> / ${p.total} 条（${pct.toFixed(1)}%）`];
+        if (p.elapsedMillis > 0) {
+            parts.push('已用时 ' + fmtDuration(p.elapsedMillis));
+        }
+        if (p.etaMillis > 0) {
+            parts.push('预计剩余 ' + fmtDuration(p.etaMillis));
+        }
+        let html = parts.join(' · ');
+        if (p.currentIdcard) {
+            html += `<div>正在处理：身份证 ${esc(p.currentIdcard)}</div>`;
+        }
+        $('progressText').innerHTML = html;
+    }
+
+    function fmtDuration(ms) {
+        const total = Math.max(0, Math.round(ms / 1000));
+        if (total < 60) {
+            return total + '秒';
+        }
+        const m = Math.floor(total / 60), s = total % 60;
+        if (m < 60) {
+            return s ? `${m}分${s}秒` : `${m}分`;
+        }
+        const h = Math.floor(m / 60), mm = m % 60;
+        return mm ? `${h}小时${mm}分` : `${h}小时`;
+    }
+
+    window.addEventListener('beforeunload', closeEvents);
+
+    $('exportBtn').addEventListener('click', async () => {
+        if (!lastData) {
+            return;
+        }
+        const btn = $('exportBtn');
+        const original = btn.textContent;
+        $('error').textContent = '';
+        btn.disabled = true;
+        btn.textContent = '导出中…';
+        try {
+            const resp = await fetch('/api/attendance/export', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(lastData)
+            });
+            if (!resp.ok) {
+                let message = '导出失败: ' + resp.status;
+                try {
+                    const err = await resp.json();
+                    if (err.message) {
+                        message = err.message;
+                    }
+                } catch (ignore) {
+                }
+                throw new Error(message);
+            }
+            const blob = await resp.blob();
+            const fileName = fileNameFrom(resp.headers.get('Content-Disposition')) || '流程校验结果.xlsx';
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {
+            $('error').textContent = e.message;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = original;
+        }
+    });
+
+    function fileNameFrom(header) {
+        if (!header) {
+            return '';
+        }
+        const star = header.match(/filename\*=UTF-8''([^;]+)/i);
+        if (star) {
+            try {
+                return decodeURIComponent(star[1].trim());
+            } catch (e) {
+                return star[1];
+            }
+        }
+        const plain = header.match(/filename="?([^";]+)"?/i);
+        return plain ? plain[1] : '';
+    }
+
+    let lastData = null;
+    let activeFilter = 'all';
+
+    const filters = {
+        all: () => true,
+        pass: r => r.status === 'PASS',
+        mismatch: r => r.status === 'MISMATCH',
+        notfound: r => r.status === 'NOT_FOUND',
+        audited: r => (r.flows || []).some(f => f.auditSuccess === true)
+    };
+
+    const filterLabels = {
+        all: '全部',
+        pass: '通过',
+        mismatch: '验证不一致',
+        notfound: '未查询到',
+        audited: '审批成功'
+    };
+
+    function render(data) {
+        lastData = data;
+        activeFilter = 'all';
+        if (data.flowType && flowTypes[data.flowType]) {
+            flowTypeSelect.value = data.flowType;
+            applyFlowType(data.flowType);
+        }
+        $('summaryCard').style.display = '';
+        $('resultCard').style.display = '';
+        renderStats();
+        renderTable();
+    }
+
+    function renderStats() {
+        const cards = [
+            ['总条数', lastData.totalRows, '', 'all'],
+            ['通过', lastData.passedRows, 'ok', 'pass'],
+            ['验证不一致', lastData.mismatchRows, 'bad', 'mismatch'],
+            ['未查询到', lastData.notFoundRows, 'warn', 'notfound'],
+            ['审批成功', lastData.auditSuccessCount, 'ok', 'audited']
+        ];
+        $('stats').innerHTML = cards.map(([label, value, cls, key]) =>
+            `<button type="button" class="stat${activeFilter === key ? ' active' : ''}" data-filter="${key}"><span>${label}</span><b class="${cls}">${value}</b></button>`).join('');
+        $('stats').querySelectorAll('.stat').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeFilter = btn.dataset.filter;
+                renderStats();
+                renderTable();
+            });
+        });
+    }
+
+    function renderTable() {
+        const rows = lastData.results.filter(filters[activeFilter]);
+        $('tbody').innerHTML = rows.length
+            ? rows.map(rowHtml).join('')
+            : '<tr><td colspan="8" class="empty">当前筛选下暂无数据</td></tr>';
+
+        const tip = $('filterTip');
+        if (activeFilter === 'all') {
+            tip.style.display = 'none';
+        } else {
+            tip.style.display = '';
+            tip.innerHTML = `当前筛选：${filterLabels[activeFilter]}（${rows.length} 条）<a id="clearFilter">清除筛选</a>`;
+            $('clearFilter').addEventListener('click', () => {
+                activeFilter = 'all';
+                renderStats();
+                renderTable();
+            });
+        }
+    }
+
+    function rowHtml(r) {
+        const meta = statusMeta[r.status] || [r.statusText || r.status, 'tag-none'];
+        const label1 = esc(r.field1Label || flowTypes[lastData.flowType]?.field1 || '时间1');
+        const label2 = esc(r.field2Label || flowTypes[lastData.flowType]?.field2 || '时间2');
+        const reasons = (r.reasons || []).length
+            ? `<ul class="flows">${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+            : '';
+        const flows = (r.flows || []).map(f => {
+            const audit = f.auditMessage ? `，审批=${esc(f.auditMessage)}` : '';
+            const detail = f.passed
+                ? `流程id=${esc(f.flowId)}，taskId=${esc(f.taskId)}，标题=${esc(f.title)}，申请人=${esc(f.creatorName)}(${esc(f.creatorIdcard)})，formType=${esc(f.formType)}，${label1}=${esc(f.formField1)}，${label2}=${esc(f.formField2)}${audit}`
+                : `流程id=${esc(f.flowId)}：${esc((f.messages || []).join('；') || '校验未通过')}`;
+            return `<li>${f.passed ? '✔' : '✘'} ${detail}</li>`;
+        }).join('');
+        return `<tr>
+            <td>${r.rowNum}</td>
+            <td>${esc(r.idcard)}</td>
+            <td>${esc(r.field1)}</td>
+            <td>${esc(r.field2)}</td>
+            <td>${intentCell(r)}</td>
+            <td><span class="tag ${meta[1]}">${meta[0]}</span></td>
+            <td>${auditCell(r)}</td>
+            <td>${esc(r.message)}${reasons}${flows ? `<ul class="flows">${flows}</ul>` : ''}</td>
+        </tr>`;
+    }
+
+    function intentCell(r) {
+        const reject = String(r.auditType || 'AGREE').toUpperCase() === 'REJECT';
+        const label = reject ? '拒绝' : '同意';
+        const cls = reject ? 'tag-warn' : 'tag-pass';
+        const comment = r.auditComment ? `<div class="hint">${esc(r.auditComment)}</div>` : '';
+        return `<span class="tag ${cls}">${label}</span>${comment}`;
+    }
+
+    function auditCell(r) {
+        const msg = r.auditMessage;
+        if (!msg) {
+            return '<span class="muted">-</span>';
+        }
+        if ((r.flows || []).some(f => f.auditSuccess === true)) {
+            return '<span class="tag tag-pass">审批成功</span>';
+        }
+        if (msg.indexOf('未审批') === 0) {
+            return `<span class="tag tag-none">未审批</span><div class="hint">${esc(msg)}</div>`;
+        }
+        return `<span class="tag tag-fail">审批失败</span><div class="hint">${esc(msg)}</div>`;
+    }
+</script>
+</body>
+</html>

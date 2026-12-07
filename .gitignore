@@ -1,0 +1,14 @@
+# 本地私有配置（含内网地址），禁止提交
+src/main/resources/application-local.yml
+application-local.yml
+config/application-local.yml
+
+# 构建产物（jar / exe 中已打包地址，禁止提交）
+target/
+dist/
+*.zip
+
+# IDE 与日志
+.idea/
+*.iml
+*.log
