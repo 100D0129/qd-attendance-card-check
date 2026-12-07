@@ -22,7 +22,7 @@ spring:
           no-store: true
 
 flow-api:
-  # 实际地址与 corpid 请配置在 application-local.yml，或用环境变量 FLOW_API_BASE_URL / FLOW_API_CORPID 覆盖
+  # 代码中不写实际值：可通过 application-local.yml、环境变量 FLOW_API_BASE_URL / FLOW_API_CORPID 或启动参数 --flow-api.base-url / --flow-api.corpid 覆盖
   base-url: "${FLOW_API_BASE_URL:}"
   corpid: "${FLOW_API_CORPID:}"
   page-size: 20
