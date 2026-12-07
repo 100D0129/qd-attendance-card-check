@@ -80,10 +80,10 @@ public class AttendanceCardExcelReader {
                 }
 
                 String field1 = flowType == FlowType.ASK_FOR_LEAVE
-                        ? readDateTime(row.getCell(header.field1Col))
+                        ? readLeaveTime(row.getCell(header.field1Col))
                         : readDate(row.getCell(header.field1Col));
                 String field2 = flowType == FlowType.ASK_FOR_LEAVE
-                        ? readDateTime(row.getCell(header.field2Col))
+                        ? readLeaveTime(row.getCell(header.field2Col))
                         : readTime(row.getCell(header.field2Col));
 
                 rows.add(new AttendanceCardRow(
@@ -241,7 +241,7 @@ public class AttendanceCardExcelReader {
         return DateTimeNormalizer.normalizeTime(cellText(cell));
     }
 
-    private String readDateTime(Cell cell) {
+    private String readLeaveTime(Cell cell) {
         if (cell == null) {
             return "";
         }
@@ -251,7 +251,7 @@ public class AttendanceCardExcelReader {
                 return cell.getLocalDateTimeCellValue().format(DATE_TIME_FMT);
             }
         }
-        return DateTimeNormalizer.normalizeDateTime(cellText(cell));
+        return DateTimeNormalizer.normalizeLeaveTime(cellText(cell), null);
     }
 
     private LocalDate numericToDate(Cell cell) {

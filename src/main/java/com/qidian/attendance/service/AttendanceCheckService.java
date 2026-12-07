@@ -259,8 +259,8 @@ public class AttendanceCheckService {
             try {
                 FlowDetailResponse.FormJson form = objectMapper.readValue(basic.formJson, FlowDetailResponse.FormJson.class);
                 if (flowType == FlowType.ASK_FOR_LEAVE) {
-                    check.formField1 = DateTimeNormalizer.normalizeDateTime(form.startTime);
-                    check.formField2 = DateTimeNormalizer.normalizeDateTime(form.endTime);
+                    check.formField1 = DateTimeNormalizer.normalizeLeaveTime(form.startTime, form.startTimehm);
+                    check.formField2 = DateTimeNormalizer.normalizeLeaveTime(form.endTime, form.endTimehm);
                 } else {
                     check.formField1 = DateTimeNormalizer.normalizeDate(form.date);
                     check.formField2 = DateTimeNormalizer.normalizeTimeList(form.cardReplacementTimetext);

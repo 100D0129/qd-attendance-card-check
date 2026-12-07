@@ -147,6 +147,23 @@ class AttendanceCardExcelReaderTest {
     }
 
     @Test
+    void normalizesLeaveHalfDayMarkerToChinese() throws Exception {
+        byte[] xlsx = workbook(
+                new String[]{"身份号码", "请假开始时间", "请假结束时间", "本次审核", "意见"},
+                new String[][]{
+                        {IDCARD, "2026-11-01 上午", "2026-11-07 下午", "同意", ""},
+                        {IDCARD, "2026-11-08 AM", "2026-11-09 PM", "同意", ""}
+                });
+
+        List<AttendanceCardRow> rows = reader.read(new ByteArrayInputStream(xlsx), FlowType.ASK_FOR_LEAVE);
+
+        assertEquals("2026-11-01 上午", rows.get(0).field1);
+        assertEquals("2026-11-07 下午", rows.get(0).field2);
+        assertEquals("2026-11-08 上午", rows.get(1).field1);
+        assertEquals("2026-11-09 下午", rows.get(1).field2);
+    }
+
+    @Test
     void rejectsLeaveSheetMissingHeader() {
         byte[] xlsx = workbook(
                 new String[]{"身份号码", "补卡日期", "补卡时间"},

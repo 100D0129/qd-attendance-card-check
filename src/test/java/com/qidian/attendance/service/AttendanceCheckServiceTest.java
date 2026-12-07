@@ -122,6 +122,40 @@ class AttendanceCheckServiceTest {
     }
 
     @Test
+    void approvesLeaveWhenHalfDayMarkerMatches() throws Exception {
+        when(client.pendingPage(anyString(), anyString(), anyString())).thenReturn(pendingPage("ask_for_leave"));
+        when(client.detail(anyString(), anyString(), anyString()))
+                .thenReturn(leaveHalfDayDetail("2026-11-01", "AM", "2026-11-07", "PM"));
+        when(client.handleAudit(anyString(), anyString(), anyString(), anyString())).thenReturn(auditOk());
+
+        byte[] xlsx = excel(new String[]{"身份号码", "请假开始时间", "请假结束时间", "本次审核", "意见"}, new String[][]{
+                {IDCARD, "2026-11-01 上午", "2026-11-07 下午", "同意", ""}
+        });
+        CheckResponse response = service.check(new ByteArrayInputStream(xlsx), "test.xlsx", "ask_for_leave", "Bearer test-token");
+
+        assertEquals(1, response.passedRows);
+        assertEquals(1, response.auditSuccessCount);
+        verify(client, times(1)).handleAudit("task-1", "AGREE", "同意", "Bearer test-token");
+    }
+
+    @Test
+    void doesNotApproveLeaveWhenHalfDayMarkerMismatches() throws Exception {
+        when(client.pendingPage(anyString(), anyString(), anyString())).thenReturn(pendingPage("ask_for_leave"));
+        when(client.detail(anyString(), anyString(), anyString()))
+                .thenReturn(leaveHalfDayDetail("2026-11-01", "AM", "2026-11-07", "PM"));
+
+        byte[] xlsx = excel(new String[]{"身份号码", "请假开始时间", "请假结束时间", "本次审核", "意见"}, new String[][]{
+                {IDCARD, "2026-11-01 上午", "2026-11-07 上午", "同意", ""}
+        });
+        CheckResponse response = service.check(new ByteArrayInputStream(xlsx), "test.xlsx", "ask_for_leave", "Bearer test-token");
+
+        assertEquals(1, response.mismatchRows);
+        assertTrue(response.results.get(0).reasons.stream()
+                .anyMatch(x -> x.contains("请假结束时间不一致") && x.contains("2026-11-07 下午")));
+        verify(client, never()).handleAudit(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
     void doesNotApproveLeaveWhenEndTimeMismatches() throws Exception {
         when(client.pendingPage(anyString(), anyString(), anyString())).thenReturn(pendingPage("ask_for_leave"));
         when(client.detail(anyString(), anyString(), anyString())).thenReturn(leaveDetail("2026-11-01 09:36", "2026-11-07 18:06"));
@@ -207,6 +241,12 @@ class AttendanceCheckServiceTest {
     private FlowDetailResponse leaveDetail(String startTime, String endTime) {
         return detail("ask_for_leave",
                 "{\"startTime\":\"" + startTime + "\",\"endTime\":\"" + endTime + "\"}");
+    }
+
+    private FlowDetailResponse leaveHalfDayDetail(String startDate, String startHm, String endDate, String endHm) {
+        return detail("ask_for_leave",
+                "{\"startTime\":\"" + startDate + "\",\"startTimehm\":\"" + startHm
+                        + "\",\"endTime\":\"" + endDate + "\",\"endTimehm\":\"" + endHm + "\"}");
     }
 
     private FlowDetailResponse detail(String formType, String formJson) {

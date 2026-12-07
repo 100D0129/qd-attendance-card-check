@@ -53,7 +53,9 @@ public class FlowDetailResponse {
         public String cardReplacementReason;
         public String idcard;
         public String startTime;
+        public String startTimehm;
         public String endTime;
+        public String endTimehm;
         public String duration;
         public String reasonForLeave;
     }
