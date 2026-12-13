@@ -1,5 +1,5 @@
-# 复制本文件为 application-local.yml 后填写实际值
-# application-local.yml 已被 .gitignore 忽略，不会提交到 Git；打包 exe 时会作为外部配置放在 exe 同级目录
+# 复制本文件为 application-local.yml 后填写实际值（仅本地开发/测试使用）
+# application-local.yml 已被 .gitignore 忽略，不会提交到 Git；打包 exe 时另由 exe-config.properties 生成外部配置
 server:
   port: 8081
 

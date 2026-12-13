@@ -1,0 +1,8 @@
+# Generated at build time by package-exe.cmd (values from exe-config.properties)
+server:
+  port: @SERVER_PORT@
+
+flow-api:
+  base-url: @FLOW_API_BASE_URL@
+  corpid: @FLOW_API_CORPID@
+  max-audit-count: @MAX_AUDIT_COUNT@

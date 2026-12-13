@@ -27,6 +27,11 @@
         <exe.name>QDAttendanceCheck</exe.name>
         <exe.version>1.0.0</exe.version>
         <jpackage.exe>C:\Program Files\Java\java17\jdk-17.0.4.1\bin\jpackage.exe</jpackage.exe>
+        <!-- exe 外部配置值，由 package-exe.cmd 从 exe-config.properties 传入 -->
+        <exe.flow-api.base-url></exe.flow-api.base-url>
+        <exe.flow-api.corpid></exe.flow-api.corpid>
+        <exe.server.port>8081</exe.server.port>
+        <exe.max-audit-count>100000</exe.max-audit-count>
     </properties>
 
     <dependencies>
@@ -92,6 +97,14 @@
                                 </goals>
                                 <configuration>
                                     <target>
+                                        <condition property="exe.config.missing">
+                                            <or>
+                                                <equals arg1="${exe.flow-api.base-url}" arg2=""/>
+                                                <equals arg1="${exe.flow-api.corpid}" arg2=""/>
+                                            </or>
+                                        </condition>
+                                        <fail if="exe.config.missing"
+                                              message="缺少 exe 配置：请使用 package-exe.cmd 打包（读取 exe-config.properties），或传 -Dexe.flow-api.base-url=... -Dexe.flow-api.corpid=..."/>
                                         <echo message="jpackage: ${jpackage.exe}"/>
                                         <delete dir="${project.build.directory}/jpackage-input"/>
                                         <mkdir dir="${project.build.directory}/jpackage-input"/>
@@ -117,8 +130,16 @@
                                             <arg value="--java-options"/>
                                             <arg value="-Dfile.encoding=UTF-8"/>
                                         </exec>
-                                        <copy file="${project.basedir}/src/main/resources/application-local.yml"
-                                              todir="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64/${exe.name}"/>
+                                        <copy file="${project.basedir}/packaging/application-local.yml.template"
+                                              tofile="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64/${exe.name}/application-local.yml"
+                                              filtering="true">
+                                            <filterset begintoken="@" endtoken="@">
+                                                <filter token="SERVER_PORT" value="${exe.server.port}"/>
+                                                <filter token="FLOW_API_BASE_URL" value="${exe.flow-api.base-url}"/>
+                                                <filter token="FLOW_API_CORPID" value="${exe.flow-api.corpid}"/>
+                                                <filter token="MAX_AUDIT_COUNT" value="${exe.max-audit-count}"/>
+                                            </filterset>
+                                        </copy>
                                         <zip destfile="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64.zip"
                                              basedir="${project.basedir}/dist"
                                              includes="${exe.name}-${exe.version}-win-x64/**"/>

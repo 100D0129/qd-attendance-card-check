@@ -2,6 +2,8 @@
 src/main/resources/application-local.yml
 application-local.yml
 config/application-local.yml
+# exe 打包配置（含正式地址），禁止提交
+exe-config.properties
 
 # 构建产物（jar / exe 中已打包地址，禁止提交）
 target/
