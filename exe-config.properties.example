@@ -1,5 +1,5 @@
 # 复制本文件为 exe-config.properties 后填写；该文件含正式配置，禁止提交 Git
-# 打包 exe 时这些值会写入 exe 同级目录的 application-local.yml
+# 打包 exe 时这些值以 -D 变量形式写入 app\QDAttendanceCheck.cfg
 exe.flow-api.base-url=https://your-flow-api-host/context-path
 exe.flow-api.corpid=your-corpid
 exe.server.port=8081

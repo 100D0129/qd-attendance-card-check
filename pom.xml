@@ -130,16 +130,9 @@
                                             <arg value="--java-options"/>
                                             <arg value="-Dfile.encoding=UTF-8"/>
                                         </exec>
-                                        <copy file="${project.basedir}/packaging/application-local.yml.template"
-                                              tofile="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64/${exe.name}/application-local.yml"
-                                              filtering="true">
-                                            <filterset begintoken="@" endtoken="@">
-                                                <filter token="SERVER_PORT" value="${exe.server.port}"/>
-                                                <filter token="FLOW_API_BASE_URL" value="${exe.flow-api.base-url}"/>
-                                                <filter token="FLOW_API_CORPID" value="${exe.flow-api.corpid}"/>
-                                                <filter token="MAX_AUDIT_COUNT" value="${exe.max-audit-count}"/>
-                                            </filterset>
-                                        </copy>
+                                        <echo file="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64/${exe.name}/app/${exe.name}.cfg"
+                                              append="true"
+                                              message="${line.separator}java-options=-Dserver.port=${exe.server.port}${line.separator}java-options=-Dflow-api.base-url=${exe.flow-api.base-url}${line.separator}java-options=-Dflow-api.corpid=${exe.flow-api.corpid}${line.separator}java-options=-Dflow-api.max-audit-count=${exe.max-audit-count}${line.separator}"/>
                                         <zip destfile="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64.zip"
                                              basedir="${project.basedir}/dist"
                                              includes="${exe.name}-${exe.version}-win-x64/**"/>

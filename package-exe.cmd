@@ -50,4 +50,5 @@ if errorlevel 1 (
 
 echo [OK] output: dist\QDAttendanceCheck-%EXE_VERSION%-win-x64
 echo [OK] zip:    dist\QDAttendanceCheck-%EXE_VERSION%-win-x64.zip
+echo [OK] config: dist\QDAttendanceCheck-%EXE_VERSION%-win-x64\QDAttendanceCheck\app\QDAttendanceCheck.cfg
 endlocal
