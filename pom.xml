@@ -22,6 +22,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.build.outputEncoding>UTF-8</project.build.outputEncoding>
         <poi.version>5.2.5</poi.version>
+
+        <!-- exe 打包配置：mvn -Pexe package -Dexe.version=1.0.0 -->
+        <exe.name>QDAttendanceCheck</exe.name>
+        <exe.version>1.0.0</exe.version>
+        <jpackage.exe>C:\Program Files\Java\java17\jdk-17.0.4.1\bin\jpackage.exe</jpackage.exe>
     </properties>
 
     <dependencies>
@@ -49,6 +54,81 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>10</source>
+                    <target>10</target>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- 打包 Windows 可执行程序：本地私有配置不打进 jar，作为外部配置放在 exe 同级目录 -->
+        <profile>
+            <id>exe</id>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                        <excludes>
+                            <exclude>application-local.yml</exclude>
+                        </excludes>
+                    </resource>
+                </resources>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>1.8</version>
+                        <executions>
+                            <execution>
+                                <id>build-exe</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <echo message="jpackage: ${jpackage.exe}"/>
+                                        <delete dir="${project.build.directory}/jpackage-input"/>
+                                        <mkdir dir="${project.build.directory}/jpackage-input"/>
+                                        <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                                              todir="${project.build.directory}/jpackage-input"/>
+                                        <delete dir="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64"/>
+                                        <exec executable="${jpackage.exe}" failonerror="true">
+                                            <arg value="--type"/>
+                                            <arg value="app-image"/>
+                                            <arg value="--name"/>
+                                            <arg value="${exe.name}"/>
+                                            <arg value="--app-version"/>
+                                            <arg value="${exe.version}"/>
+                                            <arg value="--dest"/>
+                                            <arg value="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64"/>
+                                            <arg value="--input"/>
+                                            <arg value="${project.build.directory}/jpackage-input"/>
+                                            <arg value="--main-jar"/>
+                                            <arg value="${project.build.finalName}.jar"/>
+                                            <arg value="--main-class"/>
+                                            <arg value="org.springframework.boot.loader.JarLauncher"/>
+                                            <arg value="--win-console"/>
+                                            <arg value="--java-options"/>
+                                            <arg value="-Dfile.encoding=UTF-8"/>
+                                        </exec>
+                                        <copy file="${project.basedir}/src/main/resources/application-local.yml"
+                                              todir="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64/${exe.name}"/>
+                                        <zip destfile="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64.zip"
+                                             basedir="${project.basedir}/dist"
+                                             includes="${exe.name}-${exe.version}-win-x64/**"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

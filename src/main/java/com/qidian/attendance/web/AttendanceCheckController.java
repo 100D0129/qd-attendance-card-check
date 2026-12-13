@@ -4,6 +4,7 @@ import com.qidian.attendance.dto.CheckResponse;
 import com.qidian.attendance.dto.FlowType;
 import com.qidian.attendance.excel.ResultExcelWriter;
 import com.qidian.attendance.service.CheckTaskManager;
+import com.qidian.attendance.util.AuthorizationNormalizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -60,9 +61,7 @@ public class AttendanceCheckController {
         if (FlowType.fromCode(formType) == null) {
             throw new IllegalArgumentException("不支持的流程类型: " + formType);
         }
-        if (authorization == null || authorization.trim().isEmpty()) {
-            throw new IllegalArgumentException("请先在页面填写 Authorization");
-        }
+        authorization = AuthorizationNormalizer.normalize(authorization);
         String fileName = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
         Path temp = Files.createTempFile("qd-check-", ".xlsx");
         try (InputStream in = file.getInputStream()) {

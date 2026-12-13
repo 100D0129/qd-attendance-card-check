@@ -8,7 +8,7 @@ server:
 
 spring:
   profiles:
-    # 默认加载 application-local.yml（本地私有配置，不入 Git）；打包时该文件会被打进程序
+    # 默认加载 application-local.yml（本地私有配置，不入 Git）；打包 exe 时放在 exe 同级目录作为外部配置
     default: local
   servlet:
     multipart:
@@ -40,5 +40,7 @@ logging:
   level:
     com.qidian.attendance: info
   charset:
-    # Windows 控制台默认 GBK，日志按 GBK 输出避免中文乱码
+    # 控制台日志统一按 UTF-8 输出（IDEA 控制台、PowerShell 7 等默认以 UTF-8 解码）
+    # 若在传统 Windows cmd 中直接运行 jar/exe，请先执行 chcp 65001 切换代码页，否则中文会乱码
+#    console: UTF-8
     console: GBK

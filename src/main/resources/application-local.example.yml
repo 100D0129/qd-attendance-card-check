@@ -1,5 +1,20 @@
-# 复制本文件为 application-local.yml 后填写实际地址
-# application-local.yml 已被 .gitignore 忽略，不会提交到 Git
+# 复制本文件为 application-local.yml 后填写实际值
+# application-local.yml 已被 .gitignore 忽略，不会提交到 Git；打包 exe 时会作为外部配置放在 exe 同级目录
+server:
+  port: 8081
+
 flow-api:
   base-url: https://your-flow-api-host/context-path
   corpid: your-corpid
+  page-size: 20
+  page-index: 1
+  connect-timeout-millis: 5000
+  read-timeout-millis: 15000
+  max-audit-count: 100000
+
+app:
+  open-browser: true
+
+logging:
+  level:
+    com.qidian.attendance: info
