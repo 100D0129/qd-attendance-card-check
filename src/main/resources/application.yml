@@ -8,7 +8,7 @@ server:
 
 spring:
   profiles:
-    # 默认加载 application-local.yml（本地私有配置，不入 Git）；打包 exe 时放在 exe 同级目录作为外部配置
+    # 默认加载 application-local.yml（本地私有配置，不入 Git）；打包 exe 时改用 QDAttendanceCheck.cfg 中的 -D 变量
     default: local
   servlet:
     multipart:
@@ -25,7 +25,7 @@ flow-api:
   # 代码中不写实际值：可通过 application-local.yml、环境变量 FLOW_API_BASE_URL / FLOW_API_CORPID 或启动参数 --flow-api.base-url / --flow-api.corpid 覆盖
   base-url: "${FLOW_API_BASE_URL:}"
   corpid: "${FLOW_API_CORPID:}"
-  page-size: 20
+  page-size: 50
   page-index: 1
   connect-timeout-millis: 5000
   read-timeout-millis: 15000

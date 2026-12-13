@@ -1,5 +1,6 @@
 # 复制本文件为 application-local.yml 后填写实际值（仅本地开发/测试使用）
-# application-local.yml 已被 .gitignore 忽略，不会提交到 Git；打包 exe 时另由 exe-config.properties 生成外部配置
+# application-local.yml 已被 .gitignore 忽略，不会提交到 Git
+# 打包 exe 不需要本文件：FLOW_API_BASE_URL / FLOW_API_CORPID / SERVER_PORT 会写入 QDAttendanceCheck.cfg
 server:
   port: 8081
 
