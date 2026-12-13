@@ -5,16 +5,11 @@ cd /d "%~dp0"
 set "EXE_VERSION=%~1"
 if "%EXE_VERSION%"=="" set "EXE_VERSION=1.0.0"
 
-if "%FLOW_API_BASE_URL%"=="" (
-    echo [ERROR] FLOW_API_BASE_URL is empty. Set it before packaging, e.g.:
-    echo         set FLOW_API_BASE_URL=https://your-flow-api-host/context-path
-    exit /b 1
-)
-if "%FLOW_API_CORPID%"=="" (
-    echo [ERROR] FLOW_API_CORPID is empty. Set it before packaging, e.g.:
-    echo         set FLOW_API_CORPID=your-corpid
-    exit /b 1
-)
+rem Optional: env vars override flow-api values from application-local.yml
+set "ARG_BASE="
+set "ARG_CORP="
+if not "%FLOW_API_BASE_URL%"=="" set "ARG_BASE="-Dexe.flow-api.base-url=%FLOW_API_BASE_URL%""
+if not "%FLOW_API_CORPID%"=="" set "ARG_CORP="-Dexe.flow-api.corpid=%FLOW_API_CORPID%""
 if "%SERVER_PORT%"=="" set "SERVER_PORT=8081"
 
 set "JPACKAGE_EXE="
@@ -28,8 +23,11 @@ if not defined JPACKAGE_EXE (
 
 echo [INFO] jpackage: %JPACKAGE_EXE%
 echo [INFO] version: %EXE_VERSION%
+if defined ARG_BASE echo [INFO] flow-api.base-url: from env
+if defined ARG_CORP echo [INFO] flow-api.corpid:  from env
+if not defined ARG_BASE if not defined ARG_CORP echo [INFO] flow-api config: from application-local.yml
 
-call mvn -Pexe clean package -Dexe.version=%EXE_VERSION% "-Djpackage.exe=%JPACKAGE_EXE%" "-Dexe.server.port=%SERVER_PORT%" "-Dexe.flow-api.base-url=%FLOW_API_BASE_URL%" "-Dexe.flow-api.corpid=%FLOW_API_CORPID%"
+call mvn -Pexe clean package -Dexe.version=%EXE_VERSION% "-Djpackage.exe=%JPACKAGE_EXE%" "-Dexe.server.port=%SERVER_PORT%" %ARG_BASE% %ARG_CORP%
 if errorlevel 1 (
     echo [ERROR] Build failed.
     exit /b 1

@@ -27,7 +27,7 @@
         <exe.name>QDAttendanceCheck</exe.name>
         <exe.version>1.0.0</exe.version>
         <jpackage.exe>C:\Program Files\Java\java17\jdk-17.0.4.1\bin\jpackage.exe</jpackage.exe>
-        <!-- 以下变量值由 package-exe.cmd 从环境变量传入，并写入 app\QDAttendanceCheck.cfg -->
+        <!-- 以下变量值写入 app\QDAttendanceCheck.cfg；留空时由打包任务读取环境变量 FLOW_API_BASE_URL / FLOW_API_CORPID，也可用 -Dexe.xxx 覆盖 -->
         <exe.flow-api.base-url></exe.flow-api.base-url>
         <exe.flow-api.corpid></exe.flow-api.corpid>
         <exe.server.port>8081</exe.server.port>
@@ -96,14 +96,60 @@
                                 </goals>
                                 <configuration>
                                     <target>
+                                        <property environment="env"/>
+                                        <!-- 取值顺序：-Dexe.flow-api.* > 环境变量 FLOW_API_* > -DFLOW_API_* > -Dflow-api.* -->
+                                        <condition property="exe.api.base-url" value="${exe.flow-api.base-url}">
+                                            <not><equals arg1="${exe.flow-api.base-url}" arg2=""/></not>
+                                        </condition>
+                                        <condition property="exe.api.base-url" value="${env.FLOW_API_BASE_URL}">
+                                            <and>
+                                                <not><equals arg1="${env.FLOW_API_BASE_URL}" arg2=""/></not>
+                                                <not><contains string="${env.FLOW_API_BASE_URL}" substring="env.FLOW_API_BASE_URL"/></not>
+                                            </and>
+                                        </condition>
+                                        <condition property="exe.api.base-url" value="${FLOW_API_BASE_URL}">
+                                            <not><contains string="${FLOW_API_BASE_URL}" substring="FLOW_API_BASE_URL"/></not>
+                                        </condition>
+                                        <condition property="exe.api.base-url" value="${flow-api.base-url}">
+                                            <not><contains string="${flow-api.base-url}" substring="flow-api.base-url"/></not>
+                                        </condition>
+                                        <condition property="exe.api.corpid" value="${exe.flow-api.corpid}">
+                                            <not><equals arg1="${exe.flow-api.corpid}" arg2=""/></not>
+                                        </condition>
+                                        <condition property="exe.api.corpid" value="${env.FLOW_API_CORPID}">
+                                            <and>
+                                                <not><equals arg1="${env.FLOW_API_CORPID}" arg2=""/></not>
+                                                <not><contains string="${env.FLOW_API_CORPID}" substring="env.FLOW_API_CORPID"/></not>
+                                            </and>
+                                        </condition>
+                                        <condition property="exe.api.corpid" value="${FLOW_API_CORPID}">
+                                            <not><contains string="${FLOW_API_CORPID}" substring="FLOW_API_CORPID"/></not>
+                                        </condition>
+                                        <condition property="exe.api.corpid" value="${flow-api.corpid}">
+                                            <not><contains string="${flow-api.corpid}" substring="flow-api.corpid"/></not>
+                                        </condition>
+                                        <!-- 兜底：从本地 application-local.yml 读取 flow-api 配置（仅打包取值，不会进入 dist） -->
+                                        <delete file="${project.build.directory}/exe-local-values.properties" quiet="true"/>
+                                        <touch file="${project.build.directory}/exe-local-values.properties"/>
+                                        <copy todir="${project.build.directory}" overwrite="true">
+                                            <fileset dir="${project.basedir}/src/main/resources" includes="application-local.yml"/>
+                                            <mapper type="glob" from="application-local.yml" to="exe-local-values.properties"/>
+                                        </copy>
+                                        <replaceregexp file="${project.build.directory}/exe-local-values.properties" byline="true"
+                                                       match='^\s*base-url:\s*"?([^"]+?)"?\s*$' replace='exe.api.base-url=\1'/>
+                                        <replaceregexp file="${project.build.directory}/exe-local-values.properties" byline="true"
+                                                       match='^\s*corpid:\s*"?([^"]+?)"?\s*$' replace='exe.api.corpid=\1'/>
+                                        <replaceregexp file="${project.build.directory}/exe-local-values.properties" byline="true"
+                                                       match='^(?!exe\.api\.).*$' replace='#'/>
+                                        <property file="${project.build.directory}/exe-local-values.properties"/>
                                         <condition property="exe.config.missing">
                                             <or>
-                                                <equals arg1="${exe.flow-api.base-url}" arg2=""/>
-                                                <equals arg1="${exe.flow-api.corpid}" arg2=""/>
+                                                <not><isset property="exe.api.base-url"/></not>
+                                                <not><isset property="exe.api.corpid"/></not>
                                             </or>
                                         </condition>
                                         <fail if="exe.config.missing"
-                                              message="缺少 exe 配置：请使用 package-exe.cmd 打包（读取 exe-config.properties），或传 -Dexe.flow-api.base-url=... -Dexe.flow-api.corpid=..."/>
+                                              message="Missing exe config: fill flow-api base-url/corpid in src/main/resources/application-local.yml (local only, not bundled), or set env FLOW_API_BASE_URL/FLOW_API_CORPID, or pass -Dexe.flow-api.base-url=... -Dexe.flow-api.corpid=..., or run package-exe.cmd"/>
                                         <echo message="jpackage: ${jpackage.exe}"/>
                                         <delete dir="${project.build.directory}/jpackage-input"/>
                                         <mkdir dir="${project.build.directory}/jpackage-input"/>
@@ -131,7 +177,7 @@
                                         </exec>
                                         <echo file="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64/${exe.name}/app/${exe.name}.cfg"
                                               append="true"
-                                              message="${line.separator}java-options=-DSERVER_PORT=${exe.server.port}${line.separator}java-options=-DFLOW_API_BASE_URL=${exe.flow-api.base-url}${line.separator}java-options=-DFLOW_API_CORPID=${exe.flow-api.corpid}${line.separator}"/>
+                                              message="${line.separator}java-options=-DSERVER_PORT=${exe.server.port}${line.separator}java-options=-DFLOW_API_BASE_URL=${exe.api.base-url}${line.separator}java-options=-DFLOW_API_CORPID=${exe.api.corpid}${line.separator}"/>
                                         <zip destfile="${project.basedir}/dist/${exe.name}-${exe.version}-win-x64.zip"
                                              basedir="${project.basedir}/dist"
                                              includes="${exe.name}-${exe.version}-win-x64/**"/>
